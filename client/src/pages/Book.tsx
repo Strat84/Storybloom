@@ -223,6 +223,10 @@ export default function Book() {
   // Before purchase pages carry a small "Preview" band (the cover stays clean).
   const watermarked = !purchased && index > 0;
   const noPictures = !loading && !drawing && pages.length > 0 && pages.every((p) => !p.imageUrl && !p.locked);
+  // Pages with no picture yet (locked preview pages aside). A book can't be bought until every page has one;
+  // checkout refuses it too (services/storyAccess.js missingPictureCount).
+  const missingPictures = loading || drawing ? 0 : pages.filter((p) => !p.imageUrl && !p.locked).length;
+  const cantBuy = !!drawing || missingPictures > 0;
   const printTier = printTierForStory(total);
 
   /* ------------------------------ tracking ------------------------------ */
@@ -290,6 +294,7 @@ export default function Book() {
   );
 
   const openPrintOrder = (from: string) => {
+    if (cantBuy) return;
     cta(from);
     track("open_print_order", { story_id: storyId, in_us: inUS });
     setReaderOpen(false);
@@ -298,6 +303,7 @@ export default function Book() {
   const scrollToPurchase = () => purchaseRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const startDigital = async (from: string) => {
+    if (cantBuy) return;
     cta(from);
     recordReading(storyId, { name: "checkout_start", cta: "pdf" });
     await flushReading(true);
@@ -367,11 +373,11 @@ export default function Book() {
         <p className="text-sm font-semibold text-primary flex items-center gap-1.5"><Sparkles className="h-4 w-4" aria-hidden />{offer.pct}% off until {offerEnds(offer.expiresAt)}</p>
       )}
       {inUS && (
-        <Button size="lg" className="w-full justify-between" onClick={() => openPrintOrder(readerOpen ? "end_print" : "locked_print")} disabled={!!busy || !!drawing}>
+        <Button size="lg" className="w-full justify-between" onClick={() => openPrintOrder(readerOpen ? "end_print" : "locked_print")} disabled={!!busy || cantBuy}>
           <span className="flex items-center gap-2"><BookOpen className="h-4 w-4" aria-hidden />Printed book, free shipping</span><span>{printNow}</span>
         </Button>
       )}
-      <Button size="lg" variant={inUS ? "outline" : "default"} className="w-full justify-between" onClick={() => startDigital(readerOpen ? "end_pdf" : "locked_pdf")} disabled={!!busy || !!drawing}>
+      <Button size="lg" variant={inUS ? "outline" : "default"} className="w-full justify-between" onClick={() => startDigital(readerOpen ? "end_pdf" : "locked_pdf")} disabled={!!busy || cantBuy}>
         <span className="flex items-center gap-2"><Download className="h-4 w-4" aria-hidden />{busy === "pdf" ? "Opening checkout…" : "PDF to keep, instantly"}</span><span>{pdfNow}</span>
       </Button>
       <p className="text-xs text-muted-foreground flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden />Apple Pay, Google Pay or card. Read it any time, no watermark.</p>
@@ -393,7 +399,7 @@ export default function Book() {
         <li className="flex gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden />Includes the digital PDF</li>
         <li className="flex gap-1.5"><Truck className="h-4 w-4 text-primary shrink-0" aria-hidden />{inUS ? "Free standard shipping" : "Free shipping to US addresses only"}</li>
       </ul>
-      <Button size={inUS ? "lg" : "default"} variant={inUS ? "default" : "outline"} onClick={() => openPrintOrder("card_print")} disabled={!!busy || !!drawing} className="w-full">Order the printed book</Button>
+      <Button size={inUS ? "lg" : "default"} variant={inUS ? "default" : "outline"} onClick={() => openPrintOrder("card_print")} disabled={!!busy || cantBuy} className="w-full">Order the printed book</Button>
     </div>
   );
   const pdfCard = (
@@ -408,7 +414,7 @@ export default function Book() {
           ? `Instant PDF without the watermark, yours to read any time. Order the printed book later and we'll credit the ${formatPrice(digitalPrice())}.`
           : "Instant full-color PDF without the watermark. Read it on any phone, tablet or computer, or print it at home or at a local print shop."}
       </p>
-      <Button size={inUS ? "default" : "lg"} variant={inUS ? "outline" : "default"} onClick={() => startDigital("card_pdf")} disabled={!!busy || !!drawing} className="w-full">{busy === "pdf" ? "Opening checkout…" : "Get the PDF"}</Button>
+      <Button size={inUS ? "default" : "lg"} variant={inUS ? "outline" : "default"} onClick={() => startDigital("card_pdf")} disabled={!!busy || cantBuy} className="w-full">{busy === "pdf" ? "Opening checkout…" : "Get the PDF"}</Button>
     </div>
   );
 
@@ -430,6 +436,13 @@ export default function Book() {
         <Card className="p-4 mb-6 max-w-xl mx-auto text-center">
           <p className="mb-3">Your story is written. Let's add the pictures.</p>
           <Button onClick={drawPictures} className="gap-2"><Sparkles className="h-4 w-4" aria-hidden />Draw the pictures</Button>
+          <p className="text-xs text-muted-foreground mt-3">You can order the book once every page has its picture.</p>
+        </Card>
+      )}
+      {!noPictures && missingPictures > 0 && !purchased && (
+        <Card className="p-4 mb-6 max-w-xl mx-auto text-center border-amber-300 bg-amber-50 dark:bg-amber-950/30">
+          <p className="font-semibold">{missingPictures} page{missingPictures === 1 ? " is" : "s are"} missing a picture</p>
+          <p className="text-sm text-muted-foreground mt-1">Open {missingPictures === 1 ? "that page" : "those pages"} and tap <strong>Redraw this picture</strong>. You can order the book once every page has its picture. Stuck? Email support@storybloom.ai.</p>
         </Card>
       )}
 
@@ -621,9 +634,9 @@ export default function Book() {
             <p className="font-semibold leading-tight">{inUS ? printNow : pdfNow}</p>
           </div>
           {inUS ? (
-            <Button onClick={() => openPrintOrder("sticky_print")} disabled={!!drawing}>Order printed book</Button>
+            <Button onClick={() => openPrintOrder("sticky_print")} disabled={cantBuy}>Order printed book</Button>
           ) : (
-            <Button onClick={() => startDigital("sticky_pdf")} disabled={!!busy || !!drawing}>Get the PDF</Button>
+            <Button onClick={() => startDigital("sticky_pdf")} disabled={!!busy || cantBuy}>Get the PDF</Button>
           )}
           <button type="button" onClick={() => { cta(inUS ? "sticky_pdf_link" : "sticky_print_link"); scrollToPurchase(); }} className="text-xs text-primary underline whitespace-nowrap">{inUS ? `PDF ${pdfNow}` : "Printed (US)"}</button>
         </div>

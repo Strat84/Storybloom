@@ -339,6 +339,17 @@ export default function Book() {
     }
   };
 
+  // A book whose pictures never got drawn (e.g. an outage) starts drawing as soon as its owner opens it, once per visit.
+  const autoDrew = useRef(false);
+  useEffect(() => {
+    if (!noPictures || autoDrew.current) return;
+    autoDrew.current = true;
+    recordReading(storyId, { name: "auto_draw" });
+    void drawPictures();
+    // Only when the book first shows up blank.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noPictures]);
+
   const answerSurvey = (answer: string | null) => {
     recordReading(storyId, answer ? { name: "survey_answer", answer } : { name: "survey_dismiss" });
     storage(() => localStorage.setItem(surveyKey(storyId!), answer ?? "dismissed"), undefined);

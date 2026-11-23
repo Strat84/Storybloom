@@ -11,6 +11,7 @@ import { api, getIdToken } from "./api";
 
 export type ReadingEventName =
   | "book_open"
+  | "auto_draw"
   | "page_view"
   | "read_complete"
   | "reader_open"

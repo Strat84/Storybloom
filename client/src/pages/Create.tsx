@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChoiceSelect } from "@/components/ChoiceSelect";
 import { CartoonStyleSelector, CARTOON_STYLES, type CartoonStyle } from "@/components/CartoonStyleSelector";
 import InlineAuth from "@/components/InlineAuth";
 import PhotoPicker from "@/components/PhotoPicker";
@@ -110,23 +110,30 @@ const INITIAL: WizardState = {
   photoConsent: false,
 };
 
-function OptionSelect({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+/** Red outline for the field that stopped "Next". */
+const INVALID_GROUP = "rounded-xl ring-2 ring-destructive/50 ring-offset-2 ring-offset-card";
+
+/** Tell Clarity which wizard step a tap happened on (the address stays /create), so heatmaps can be filtered by step. */
+function clarity(...args: unknown[]) {
+  try {
+    (window as unknown as { clarity?: (...a: unknown[]) => void }).clarity?.(...args);
+  } catch {
+    // Analytics must never break the wizard.
+  }
+}
+
+function OptionSelect({ id, label, value, options, onChange, invalid }: { id: string; label: string; value: string; options: string[]; onChange: (v: string) => void; invalid?: boolean }) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Select value={value || undefined} onValueChange={onChange}>
-        <SelectTrigger id={id}><SelectValue placeholder="Choose…" /></SelectTrigger>
-        <SelectContent>
-          {options.map((o) => <SelectItem key={o} value={o.toLowerCase()}>{o}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <ChoiceSelect id={id} value={value || undefined} options={options.map((o) => ({ value: o.toLowerCase(), label: o }))} onChange={onChange} invalid={invalid} />
     </div>
   );
 }
 
-function Chips<T extends string>({ value, options, onChange, label }: { value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+function Chips<T extends string>({ id, value, options, onChange, label, invalid }: { id?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; invalid?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <div id={id} role="radiogroup" aria-label={label} aria-invalid={invalid || undefined} className={cn("flex flex-wrap gap-2", invalid && `${INVALID_GROUP} p-1`)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -143,31 +150,35 @@ function Chips<T extends string>({ value, options, onChange, label }: { value: T
   );
 }
 
-const PRONOUN_OPTIONS = (Object.keys(PRONOUNS) as Pronouns[]).map((p) => ({ value: p, label: PRONOUNS[p].label }));
+const AGE_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1).map((a) => ({ value: String(a), label: `${a} year${a === 1 ? "" : "s"} old` }));
+const OTHER_AGE_OPTIONS = Array.from({ length: 18 }, (_, i) => i).map((a) => ({ value: String(a), label: a === 0 ? "Baby" : `${a}` }));
+const PRONOUN_OPTIONS =(Object.keys(PRONOUNS) as Pronouns[]).map((p) => ({ value: p, label: PRONOUNS[p].label }));
 const GROWNUP_OPTIONS: { value: Pronouns; label: string }[] = [
   { value: "he", label: "Man" },
   { value: "she", label: "Woman" },
 ];
 
-function ThemeOption({ theme, name, selected, onSelect }: { theme: StoryTheme; name: string; selected: boolean; onSelect: () => void }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={cn("text-left rounded-xl border-2 p-4 bg-gradient-to-br transition-all", theme.accent, selected ? "border-primary shadow-lg shadow-primary/20" : "border-border hover:border-primary/50")}
-    >
+/** A story card. Without onSelect it is a plain card (the book chosen on a book page), not a button that does nothing. */
+function ThemeOption({ theme, name, selected, onSelect }: { theme: StoryTheme; name: string; selected: boolean; onSelect?: () => void }) {
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-2">
         <p className="font-display font-bold">{theme.label.replace("[Name]", name || "Your Child")}</p>
         {selected && <CheckCircle2 className="h-5 w-5 text-primary shrink-0" aria-hidden />}
       </div>
       <p className="text-sm text-foreground/80 font-story mt-1">{theme.tagline}</p>
+    </>
+  );
+  const look = cn("text-left rounded-xl border-2 p-4 bg-gradient-to-br transition-all", theme.accent, selected ? "border-primary shadow-lg shadow-primary/20" : "border-border hover:border-primary/50");
+  if (!onSelect) return <div className={look}>{body}</div>;
+  return (
+    <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={look}>
+      {body}
     </button>
   );
 }
 
-function LookChoice({ mode, onChange, name }: { mode: LookMode | null; onChange: (m: LookMode) => void; name: string }) {
+function LookChoice({ mode, onChange, name, invalid }: { mode: LookMode | null; onChange: (m: LookMode) => void; name: string; invalid?: boolean }) {
   const option = (value: LookMode, icon: React.ReactNode, title: string, text: string) => (
     <button
       type="button"
@@ -181,7 +192,7 @@ function LookChoice({ mode, onChange, name }: { mode: LookMode | null; onChange:
     </button>
   );
   return (
-    <div role="radiogroup" aria-label={`How to show ${name}`} className="flex flex-col sm:flex-row gap-3">
+    <div id="look-choice" role="radiogroup" aria-label={`How to show ${name}`} aria-invalid={invalid || undefined} className={cn("flex flex-col sm:flex-row gap-3", invalid && INVALID_GROUP)}>
       {option("photo", <Camera className="h-5 w-5 text-primary" aria-hidden />, "Use a photo", `Best likeness. ${name} becomes the illustrated hero.`)}
       {option("describe", <PencilLine className="h-5 w-5 text-primary" aria-hidden />, "Describe instead", "No photo needed. Pick hair, skin tone and eyes.")}
     </div>
@@ -192,6 +203,9 @@ export default function Create() {
   const [state, setState] = useState<WizardState>(INITIAL);
   const [restored, setRestored] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** id of the field that stopped "Next" (outlined in red), and a counter so every blocked tap visibly re-shows the message. */
+  const [invalidField, setInvalidField] = useState<string | null>(null);
+  const [nudge, setNudge] = useState(0);
   const [photoIssues, setPhotoIssues] = useState<string[] | null>(null);
   const [checkingPhotos, setCheckingPhotos] = useState(false);
   const [showExtras, setShowExtras] = useState(false);
@@ -283,30 +297,60 @@ export default function Create() {
   const hero = useMemo(() => (name && state.age && state.pronouns ? { name, age: state.age, pronouns: state.pronouns } : null), [name, state.age, state.pronouns]);
   const anyPhotos = (state.lookMode === "photo" && state.heroPhotos.length > 0) || state.others.some((m) => m.lookMode === "photo" && m.photos.length > 0);
 
-  const stepError = (): string | null => {
+  /** What stops this step, and which field to point at. */
+  const stepError = (): { message: string; field: string } | null => {
     switch (state.step) {
       case 0:
-        return hero ? null : "Please add your child's name and age, and choose boy or girl.";
+        if (!name) return { message: "Please type your child's first name.", field: "child-name" };
+        if (!state.age) return { message: `Please choose ${name}'s age.`, field: "child-age" };
+        if (!state.pronouns) return { message: `Please choose boy or girl for ${name}.`, field: "hero-pronouns" };
+        return null;
       case 1:
-        if (!state.lookMode) return `Choose whether to use a photo or describe ${name || "your child"}.`;
-        if (state.lookMode === "photo" && !state.heroPhotos.length) return `Add at least one photo of ${name}, or choose "Describe instead".`;
-        if (state.lookMode === "describe" && !(state.appearance.hairColor && state.appearance.skinTone)) return "Please choose at least a hair color and skin tone.";
+        if (!state.lookMode) return { message: `Choose whether to use a photo or describe ${name || "your child"}.`, field: "look-choice" };
+        if (state.lookMode === "photo" && !state.heroPhotos.length) return { message: `Add at least one photo of ${name}, or choose "Describe instead".`, field: "hero-photos" };
+        if (state.lookMode === "describe" && !state.appearance.hairColor) return { message: "Please choose a hair color.", field: "hair-color" };
+        if (state.lookMode === "describe" && !state.appearance.skinTone) return { message: "Please choose a skin tone.", field: "skin-tone" };
         return null;
       case 2: {
-        const incomplete = state.others.find((m) => !m.name.trim() || (m.role !== "pet" && !m.pronouns));
-        if (incomplete) return incomplete.role === "pet" ? "Please give each pet a name." : "Please add a name and choose boy or girl for everyone you've added, or remove them.";
+        const unnamed = state.others.find((m) => !m.name.trim());
+        if (unnamed) return { message: `Please give each ${unnamed.role === "pet" ? "pet" : "person"} a name, or remove them.`, field: `name-${unnamed.key}` };
+        const noPronouns = state.others.find((m) => m.role !== "pet" && !m.pronouns);
+        if (noPronouns) {
+          const grownup = noPronouns.role === "parent" || noPronouns.role === "grandparent";
+          return { message: `Please choose ${grownup ? "man or woman" : "boy or girl"} for ${noPronouns.name.trim()}.`, field: `pronouns-${noPronouns.key}` };
+        }
         return null;
       }
       case 3:
-        if (state.storyMode === "custom") return state.customIdea.trim().length >= 15 ? null : "Tell us a little about the story you'd like (a sentence or two is plenty).";
-        return theme ? null : "Please choose one of our stories, or pick \"Write your own story\".";
+        if (state.storyMode === "custom") return state.customIdea.trim().length >= 15 ? null : { message: "Tell us a little about the story you'd like (a sentence or two is plenty).", field: "custom-idea" };
+        return theme ? null : { message: "Please choose one of our stories, or pick \"Write your own story\".", field: "theme-list" };
       default:
         return null;
     }
   };
 
-  const go = (step: number) => {
+  /** Show the message, outline the field, bring it into view and put the cursor in it if it's a text box. */
+  const flagField = (message: string, field: string) => {
+    setError(message);
+    setInvalidField(field);
+    setNudge((n) => n + 1);
+    clarity("set", "blocked_field", field.replace(/-\d+$/, ""));
+    clarity("event", "wizard_blocked");
+    window.setTimeout(() => {
+      const el = document.getElementById(field);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (el.matches("input, textarea")) (el as HTMLInputElement).focus({ preventScroll: true });
+    }, 30);
+  };
+
+  const clearFlag = () => {
     setError(null);
+    setInvalidField(null);
+  };
+
+  const go = (step: number) => {
+    clearFlag();
     update({ step });
     if (step > state.step) track("wizard_step", { step_name: STEPS[step], step_number: step + 1 });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -315,11 +359,33 @@ export default function Create() {
   const next = () => {
     const problem = stepError();
     if (problem) {
-      setError(problem);
+      flagField(problem.message, problem.field);
       return;
     }
     go(state.step + 1);
   };
+
+  // Clarity heatmaps can be filtered by step (every step shares the /create address).
+  useEffect(() => {
+    if (restored) clarity("set", "wizard_step", `${state.step + 1}-${STEPS[state.step]}`);
+  }, [state.step, restored]);
+
+  // Once the parent fixes what was missing, the red outline and message go away (or move to the next missing thing).
+  useEffect(() => {
+    if (!invalidField) return;
+    if (invalidField === "photo-consent") {
+      if (state.photoConsent) clearFlag();
+      return;
+    }
+    const problem = stepError();
+    if (!problem) clearFlag();
+    else if (problem.field !== invalidField) {
+      setError(problem.message);
+      setInvalidField(problem.field);
+    }
+    // stepError reads the current state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   const selectTheme = (t: StoryTheme) => {
     update({ themeId: t.id });
@@ -404,10 +470,10 @@ export default function Create() {
   /** Check photos server-side (face found, one person, not blurry), then create. */
   const create = async () => {
     if (anyPhotos && !state.photoConsent) {
-      setError("Please confirm you're allowed to use these photos.");
+      flagField("Please confirm you're allowed to use these photos.", "photo-consent");
       return;
     }
-    setError(null);
+    clearFlag();
     if (anyPhotos && photoIssues === null) {
       setCheckingPhotos(true);
       const checks = [
@@ -454,12 +520,26 @@ export default function Create() {
       </div>
 
       <ol className="flex items-center justify-between gap-1 mb-8" aria-label="Progress">
-        {STEPS.map((label, i) => (
-          <li key={label} className="flex-1">
-            <div className={cn("h-1.5 rounded-full", i <= state.step ? "bg-primary" : "bg-muted")} />
-            <p className={cn("hidden sm:block text-xs mt-1.5 text-center", i === state.step ? "text-primary font-semibold" : "text-muted-foreground")} aria-current={i === state.step ? "step" : undefined}>{label}</p>
-          </li>
-        ))}
+        {STEPS.map((label, i) => {
+          const inner = (
+            <>
+              <span className={cn("block h-1.5 rounded-full", i <= state.step ? "bg-primary" : "bg-muted")} />
+              <span className={cn("hidden sm:block text-xs mt-1.5 text-center", i === state.step ? "text-primary font-semibold" : "text-muted-foreground", i < state.step && "group-hover:text-primary group-hover:underline")}>{label}</span>
+            </>
+          );
+          return (
+            <li key={label} className="flex-1" aria-current={i === state.step ? "step" : undefined}>
+              {/* Finished steps can be tapped to go back to them. */}
+              {i < state.step ? (
+                <button type="button" onClick={() => go(i)} className="group block w-full py-2 -my-2" aria-label={`Back to step ${i + 1}: ${label}`}>
+                  {inner}
+                </button>
+              ) : (
+                inner
+              )}
+            </li>
+          );
+        })}
       </ol>
 
       <div className="rounded-2xl border bg-card p-5 sm:p-8">
@@ -470,20 +550,23 @@ export default function Create() {
             <h2 className="text-2xl font-display font-bold">Who is the hero?</h2>
             <div className="space-y-1.5">
               <Label htmlFor="child-name">Child's first name</Label>
-              <Input id="child-name" value={state.name} maxLength={30} autoComplete="off" placeholder="e.g. Maya" onChange={(e) => update({ name: e.target.value })} />
+              <Input id="child-name" value={state.name} maxLength={30} autoComplete="off" placeholder="e.g. Maya" aria-invalid={invalidField === "child-name" || undefined} className={cn(invalidField === "child-name" && "border-destructive ring-2 ring-destructive/30")} onChange={(e) => update({ name: e.target.value })} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="child-age">Age</Label>
-              <Select value={state.age ? String(state.age) : undefined} onValueChange={(v) => update({ age: Number(v) })}>
-                <SelectTrigger id="child-age" className="w-40"><SelectValue placeholder="Choose age" /></SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((a) => <SelectItem key={a} value={String(a)}>{a} year{a === 1 ? "" : "s"} old</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <ChoiceSelect
+                id="child-age"
+                className="w-40"
+                placeholder="Choose age"
+                value={state.age ? String(state.age) : undefined}
+                options={AGE_OPTIONS}
+                onChange={(v) => update({ age: Number(v) })}
+                invalid={invalidField === "child-age"}
+              />
             </div>
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium mb-1.5">Boy or girl?</legend>
-              <Chips label="Boy or girl" value={state.pronouns} options={PRONOUN_OPTIONS} onChange={(pronouns) => update({ pronouns })} />
+              <Chips id="hero-pronouns" label="Boy or girl" value={state.pronouns} options={PRONOUN_OPTIONS} onChange={(pronouns) => update({ pronouns })} invalid={invalidField === "hero-pronouns"} />
             </fieldset>
           </div>
         )}
@@ -491,11 +574,11 @@ export default function Create() {
         {state.step === 1 && (
           <div className="space-y-5">
             <h2 className="text-2xl font-display font-bold">What does {name || "your child"} look like?</h2>
-            <LookChoice mode={state.lookMode} onChange={(lookMode) => update({ lookMode })} name={name || "your child"} />
+            <LookChoice mode={state.lookMode} onChange={(lookMode) => update({ lookMode })} name={name || "your child"} invalid={invalidField === "look-choice"} />
 
             {state.lookMode === "photo" && (
               <div className="space-y-4">
-                <div>
+                <div id="hero-photos" className={cn(invalidField === "hero-photos" && `${INVALID_GROUP} p-2`)}>
                   <p className="font-medium mb-1">Add 1 to 3 clear photos of {name}'s face</p>
                   <p className="text-sm text-muted-foreground mb-3">Front-facing, good light, just {name} in the picture. More photos give a better likeness.</p>
                   <PhotoPicker photos={state.heroPhotos} onChange={(heroPhotos) => update({ heroPhotos })} max={3} name={name} />
@@ -511,9 +594,9 @@ export default function Create() {
             {state.lookMode === "describe" && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <OptionSelect id="hair-color" label="Hair color" value={state.appearance.hairColor} options={HAIR_COLORS} onChange={(v) => updateLook({ hairColor: v })} />
+                  <OptionSelect id="hair-color" label="Hair color" value={state.appearance.hairColor} options={HAIR_COLORS} onChange={(v) => updateLook({ hairColor: v })} invalid={invalidField === "hair-color"} />
                   <OptionSelect id="hair-style" label="Hair style" value={state.appearance.hairStyle} options={HAIR_STYLES} onChange={(v) => updateLook({ hairStyle: v })} />
-                  <OptionSelect id="skin-tone" label="Skin tone" value={state.appearance.skinTone} options={SKIN_TONES} onChange={(v) => updateLook({ skinTone: v })} />
+                  <OptionSelect id="skin-tone" label="Skin tone" value={state.appearance.skinTone} options={SKIN_TONES} onChange={(v) => updateLook({ skinTone: v })} invalid={invalidField === "skin-tone"} />
                   <OptionSelect id="eye-color" label="Eye color" value={state.appearance.eyeColor} options={EYE_COLORS} onChange={(v) => updateLook({ eyeColor: v })} />
                 </div>
                 <label className="flex items-center gap-3 cursor-pointer">
@@ -550,29 +633,23 @@ export default function Create() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor={`name-${m.key}`}>Name</Label>
-                    <Input id={`name-${m.key}`} value={m.name} maxLength={30} onChange={(e) => updateOther(m.key, { name: e.target.value })} placeholder={m.role === "pet" ? "e.g. Biscuit" : "e.g. Ava"} />
+                    <Input id={`name-${m.key}`} value={m.name} maxLength={30} aria-invalid={invalidField === `name-${m.key}` || undefined} className={cn(invalidField === `name-${m.key}` && "border-destructive ring-2 ring-destructive/30")} onChange={(e) => updateOther(m.key, { name: e.target.value })} placeholder={m.role === "pet" ? "e.g. Biscuit" : "e.g. Ava"} />
                   </div>
                   {m.role !== "pet" && (
                     <div className="space-y-1.5">
                       <Label htmlFor={`role-${m.key}`}>Who is this?</Label>
-                      <Select value={m.role} onValueChange={(v) => updateOther(m.key, { role: v as CastRole })}>
-                        <SelectTrigger id={`role-${m.key}`}><SelectValue /></SelectTrigger>
-                        <SelectContent>{PERSON_ROLES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <ChoiceSelect id={`role-${m.key}`} value={m.role} options={PERSON_ROLES} onChange={(v) => updateOther(m.key, { role: v as CastRole })} />
                     </div>
                   )}
                   {(m.role === "sibling" || m.role === "friend") && (
                     <div className="space-y-1.5">
                       <Label htmlFor={`age-${m.key}`}>Age</Label>
-                      <Select value={m.age != null ? String(m.age) : undefined} onValueChange={(v) => updateOther(m.key, { age: Number(v) })}>
-                        <SelectTrigger id={`age-${m.key}`}><SelectValue placeholder="Age" /></SelectTrigger>
-                        <SelectContent>{Array.from({ length: 18 }, (_, i) => i).map((a) => <SelectItem key={a} value={String(a)}>{a === 0 ? "Baby" : `${a}`}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <ChoiceSelect id={`age-${m.key}`} placeholder="Age" value={m.age != null ? String(m.age) : undefined} options={OTHER_AGE_OPTIONS} onChange={(v) => updateOther(m.key, { age: Number(v) })} />
                     </div>
                   )}
                 </div>
                 {m.role !== "pet" && (
-                  <Chips label="Boy or girl" value={m.pronouns} options={m.role === "parent" || m.role === "grandparent" ? GROWNUP_OPTIONS : PRONOUN_OPTIONS} onChange={(pronouns) => updateOther(m.key, { pronouns })} />
+                  <Chips id={`pronouns-${m.key}`} label="Boy or girl" value={m.pronouns} options={m.role === "parent" || m.role === "grandparent" ? GROWNUP_OPTIONS : PRONOUN_OPTIONS} onChange={(pronouns) => updateOther(m.key, { pronouns })} invalid={invalidField === `pronouns-${m.key}`} />
                 )}
                 <div className="flex gap-2 text-sm">
                   {(["describe", "photo"] as LookMode[]).map((mode) => (
@@ -639,9 +716,10 @@ export default function Create() {
                 {theme && !THEMES.includes(theme) && (
                   <div role="radiogroup" aria-label="Your chosen story" className="space-y-2">
                     <p className="text-sm font-semibold text-muted-foreground">Your chosen story</p>
-                    <ThemeOption theme={theme} name={name} selected onSelect={() => undefined} />
+                    <ThemeOption theme={theme} name={name} selected />
                   </div>
                 )}
+                <div id="theme-list" className={cn("space-y-5", invalidField === "theme-list" && `${INVALID_GROUP} p-2`)}>
                 <div role="radiogroup" aria-label="Holiday stories" className="space-y-2">
                   <p className="text-sm font-semibold text-muted-foreground">Holiday stories</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -653,6 +731,7 @@ export default function Create() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {EVERGREEN_THEMES.map((t) => <ThemeOption key={t.id} theme={t} name={name} selected={state.themeId === t.id} onSelect={() => selectTheme(t)} />)}
                   </div>
+                </div>
                 </div>
                 {CATALOG.length > 0 && (
                   <p className="text-sm text-muted-foreground">
@@ -666,6 +745,8 @@ export default function Create() {
                   <Label htmlFor="custom-idea">What happens in the story?</Label>
                   <Textarea
                     id="custom-idea"
+                    aria-invalid={invalidField === "custom-idea" || undefined}
+                    className={cn(invalidField === "custom-idea" && "border-destructive ring-2 ring-destructive/30")}
                     rows={6}
                     maxLength={1500}
                     value={state.customIdea}
@@ -701,14 +782,13 @@ export default function Create() {
 
             <div className="space-y-1.5">
               <Label htmlFor="book-language">Language of the book</Label>
-              <Select value={state.language} onValueChange={(language) => update({ language })}>
-                <SelectTrigger id="book-language" className="sm:w-72"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {BOOK_LANGUAGES.map((l) => (
-                    <SelectItem key={l.code} value={l.code}>{l.native === l.name ? l.name : `${l.native} (${l.name})`}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ChoiceSelect
+                id="book-language"
+                className="sm:w-72"
+                value={state.language}
+                options={BOOK_LANGUAGES.map((l) => ({ value: l.code, label: l.native === l.name ? l.name : `${l.native} (${l.name})` }))}
+                onChange={(language) => update({ language })}
+              />
               {state.language !== "en" && (
                 <p className="text-xs text-muted-foreground">The whole book, title included, will be written in {bookLanguage(state.language).name}. Names stay exactly as you typed them.</p>
               )}
@@ -752,7 +832,7 @@ export default function Create() {
             </div>
 
             {anyPhotos && (
-              <label className="flex items-start gap-3 rounded-xl border p-3 cursor-pointer">
+              <label id="photo-consent" className={cn("flex items-start gap-3 rounded-xl border p-3 cursor-pointer", invalidField === "photo-consent" && "border-destructive ring-2 ring-destructive/30")}>
                 <Checkbox className="mt-0.5" checked={state.photoConsent} onCheckedChange={(c) => update({ photoConsent: c === true })} />
                 <span className="text-sm">I'm the parent or guardian of the children in these photos, or I have their permission to use them.</span>
               </label>
@@ -786,16 +866,25 @@ export default function Create() {
           </div>
         )}
 
-        {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
-
-        <div className="flex justify-between gap-3 mt-8">
-          {state.step > 0 ? <Button variant="ghost" onClick={() => go(state.step - 1)} className="gap-1"><ArrowLeft className="h-4 w-4" aria-hidden />Back</Button> : <span />}
-          {state.step < STEPS.length - 1 && (
-            <Button onClick={next} className="gap-1">
-              {state.step === 2 && !others.length ? "Skip" : "Next"}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Button>
+        {/* On phones Back/Next stay pinned to the bottom of the screen, so "Next" is always in reach (it used to sit below the long story list). */}
+        <div
+          className={cn(
+            "mt-8",
+            state.step < STEPS.length - 1 &&
+              "sticky bottom-0 z-20 -mx-5 -mb-5 rounded-b-2xl border-t bg-card/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none",
           )}
+        >
+          {/* A new key each blocked tap replays the fade-in, so a second tap on Next visibly does something. */}
+          {error && <p key={nudge} role="alert" className="mb-3 text-sm font-medium text-destructive animate-in fade-in slide-in-from-bottom-1 duration-300">{error}</p>}
+          <div className="flex justify-between gap-3">
+            {state.step > 0 ? <Button variant="ghost" onClick={() => go(state.step - 1)} className="gap-1"><ArrowLeft className="h-4 w-4" aria-hidden />Back</Button> : <span />}
+            {state.step < STEPS.length - 1 && (
+              <Button onClick={next} className="gap-1">
+                {state.step === 2 && !others.length ? "Skip" : "Next"}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

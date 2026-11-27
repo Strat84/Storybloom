@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { BLURRY_THRESHOLD, preparePhoto, type PreparedPhoto } from "@/lib/photo";
 import { cn } from "@/lib/utils";
@@ -16,9 +16,22 @@ interface PhotoPickerProps {
 export default function PhotoPicker({ photos, onChange, max, name, compact }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // Tapping opens the phone's photo library outside the page; show that something is happening meanwhile.
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const done = () => setOpening(false);
+    const t = window.setTimeout(done, 4000);
+    window.addEventListener("focus", done);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("focus", done);
+    };
+  }, [opening]);
   const [message, setMessage] = useState<string | null>(null);
 
   const add = async (files: FileList | null) => {
+    setOpening(false);
     if (!files?.length) return;
     setBusy(true);
     setMessage(null);
@@ -58,14 +71,17 @@ export default function PhotoPicker({ photos, onChange, max, name, compact }: Ph
         {photos.length < max && (
           <button
             type="button"
-            onClick={() => input.current?.click()}
+            onClick={() => {
+              setOpening(true);
+              input.current?.click();
+            }}
             className={cn(
               "rounded-lg border-2 border-dashed border-primary/40 hover:border-primary flex flex-col items-center justify-center text-primary gap-1 text-xs font-medium",
               compact ? "h-16 w-16" : "h-24 w-24",
             )}
           >
-            {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ImagePlus className="h-5 w-5" aria-hidden />}
-            {!compact && (photos.length ? "Add another" : "Add photo")}
+            {busy || opening ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ImagePlus className="h-5 w-5" aria-hidden />}
+            {!compact && (opening ? "Opening…" : photos.length ? "Add another" : "Add photo")}
             <span className="sr-only">Add a photo of {name}</span>
           </button>
         )}

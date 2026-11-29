@@ -56,7 +56,7 @@ export default function Privacy() {
                 </p>
                 <ul className="list-disc pl-6 space-y-1">
                   <li>Photos are stored privately. They are never published or shared, and are not accessible by public links.</li>
-                  <li>We use photos only to draw the illustrated characters for the book you're creating. Our image service (Google Gemini) processes them for that purpose.</li>
+                  <li>We use photos only to draw the illustrated characters for the book you're creating. Our image services (Google Gemini or OpenAI) process them for that purpose.</li>
                   <li>Photos are never used to train AI models, by us or by the AI services we use.</li>
                   <li>Original photos are deleted automatically within 30 days of upload. Deleting a book deletes its photos immediately, and you can delete all of your photos and books at any time from your account page.</li>
                   <li>The illustrated characters drawn from your photos are part of your book and are kept with it until you delete the book.</li>
@@ -67,9 +67,11 @@ export default function Privacy() {
             <section>
               <h2 data-testid="heading-third-party" className="text-xl font-semibold mb-3">5. Third-Party Services</h2>
               <p data-testid="text-third-party" className="text-muted-foreground">
-                We use third-party AI services (OpenAI and Google Gemini) to generate story content and
+                We use third-party AI services (OpenAI, Google Gemini and fal) to generate story content and
                 illustrations. These services process your story prompts according to their own privacy
-                policies.
+                policies. For some books, fal draws the pages. It receives the scene descriptions, the characters'
+                names and descriptions, any changes you ask for, and the illustrated characters already drawn for
+                your book, but not the photos you upload.
               </p>
               <p className="text-muted-foreground mt-2">
                 After you place an order, Google Customer Reviews may offer to email you a short survey about your purchase.

@@ -114,7 +114,7 @@ export default function Privacy() {
             </section>
 
             <div className="pt-6 text-sm text-muted-foreground">
-              <p data-testid="text-privacy-last-updated">Last updated: October 21, 2026</p>
+              <p data-testid="text-privacy-last-updated">Last updated: November 28, 2026</p>
             </div>
           </CardContent>
         </Card>

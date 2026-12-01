@@ -596,7 +596,7 @@ export default function Book() {
               {printed
                 ? "Your printed book is being made. You can also download the PDF any time."
                 : `Download the PDF to read on any device or print at home. Want a printed keepsake too? We'll take the ${formatPrice(pdfCredit)} you paid for the PDF off the printed book.`}
-              {listItem?.expectedDeliveryDate && ` Expected delivery ${new Date(listItem.expectedDeliveryDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.`}
+              {listItem?.expectedDeliveryDate && ` Estimated delivery by ${new Date(listItem.expectedDeliveryDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.`}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={download} disabled={busy === "download"} className="gap-2">

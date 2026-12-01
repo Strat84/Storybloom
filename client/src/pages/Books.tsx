@@ -26,7 +26,7 @@ import {
   type Hub,
 } from "@/content/catalog";
 import { activeCutoff, formatCutoff, holidayPhase } from "@/lib/holiday";
-import { digitalPrice, formatPrice, printPrice, shippingMethods } from "@/lib/pricing";
+import { DELIVERY_NOTE, digitalPrice, formatPrice, printPrice, shippingMethods } from "@/lib/pricing";
 import { track } from "@/lib/track";
 import { useNow } from "@/lib/useNow";
 
@@ -260,8 +260,8 @@ function BookPage({ entry }: { entry: CatalogEntry }) {
             <Truck className="h-6 w-6 text-primary shrink-0" aria-hidden />
             <p className="text-sm text-muted-foreground">
               {cutoff
-                ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for delivery before Christmas. `
-                : "Printed books ordered now will arrive after Christmas. "}
+                ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for an estimated arrival before Christmas. `
+                : "Printed books ordered now will probably arrive after Christmas. "}
               The digital book is ready instantly, any time.
             </p>
           </div>
@@ -413,8 +413,8 @@ function StoryPage({ theme }: { theme: StoryTheme }) {
             <Truck className="h-6 w-6 text-primary shrink-0" aria-hidden />
             <p className="text-sm text-muted-foreground">
               {cutoff
-                ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for delivery before Christmas. `
-                : "Printed books ordered now will arrive after Christmas. "}
+                ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for an estimated arrival before Christmas. `
+                : "Printed books ordered now will probably arrive after Christmas. "}
               The digital book is ready instantly, any time.
             </p>
           </div>
@@ -474,7 +474,7 @@ export function ShippingReturns() {
         <h1 className="text-3xl sm:text-4xl font-display font-bold">Shipping and returns</h1>
         <div>
           <h2 className="text-2xl font-display font-bold mb-2">Shipping</h2>
-          <p className="mb-2">Printed books are made to order and ship within the United States. Delivery times include printing.</p>
+          <p className="mb-2">Printed books are made to order and ship within the United States. {DELIVERY_NOTE}</p>
           <ul className="list-disc pl-5 space-y-1">
             {shippingMethods().map((m) => (
               <li key={m.id}>{m.label}: {m.price ? formatPrice(m.price) : "free"}, {m.minDays}-{m.maxDays} business days</li>

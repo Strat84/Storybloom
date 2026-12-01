@@ -1,5 +1,5 @@
 import config from "@config";
-import { digitalPrice, formatPrice, lowestPrintPrice, shippingMethod } from "@/lib/pricing";
+import { DELIVERY_NOTE, digitalPrice, formatPrice, lowestPrintPrice, shippingMethod } from "@/lib/pricing";
 
 export interface Faq {
   question: string;
@@ -7,7 +7,6 @@ export interface Faq {
 }
 
 const standard = shippingMethod("standard");
-const priority = shippingMethod("priority");
 const expedited = shippingMethod("expedited");
 
 /** General FAQ. Answers must stay true to how the product works today. */
@@ -29,7 +28,7 @@ export function generalFaqs(): Faq[] {
     },
     {
       question: "When will my printed book arrive?",
-      answer: `Every book is printed to order. Free standard shipping takes about ${standard.minDays}–${standard.maxDays} business days. Priority (+${formatPrice(priority.price)}) takes about ${priority.minDays}–${priority.maxDays} and expedited (+${formatPrice(expedited.price)}) about ${expedited.minDays}–${expedited.maxDays}. Printed books currently ship to US addresses.`,
+      answer: `Every book is printed to order. With free standard shipping, expect it ${standard.minDays}–${standard.maxDays} business days after you order; with expedited (+${formatPrice(expedited.price)}), ${expedited.minDays}–${expedited.maxDays} business days. ${DELIVERY_NOTE} Printed books currently ship to US addresses.`,
     },
     {
       question: "What ages are StoryBloom books for?",
@@ -71,7 +70,7 @@ export function christmasFaqs(): Faq[] {
       ? [
           {
             question: "When do I need to order for Christmas delivery?",
-            answer: `Order a printed book with standard shipping by ${longDate(printCutoffDate)}, or with expedited shipping by ${longDate(expressCutoffDate)}, for delivery by Christmas. A digital PDF is ready instantly, any time.`,
+            answer: `For an estimated arrival before Christmas, order a printed book by ${longDate(printCutoffDate)} with standard shipping, or by ${longDate(expressCutoffDate)} with expedited shipping. Those dates are estimates, not guarantees. A digital PDF is ready instantly, any time.`,
           },
         ]
       : []),

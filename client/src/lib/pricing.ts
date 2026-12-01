@@ -70,6 +70,10 @@ export function formatShortDate(date: Date) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/** One honest line about every estimate, used wherever delivery times are shown. */
+export const DELIVERY_NOTE =
+  "Delivery dates are estimates that include printing, not guarantees. They can run longer in December, and standard shipping to Alaska or Hawaii can take up to a week more. Expedited can't go to a PO box.";
+
 export function formatDeliveryWindow(methodId: ShippingMethod["id"], orderDate = new Date()) {
   const { earliest, latest } = estimatedDelivery(methodId, orderDate);
   return `${formatShortDate(earliest)} – ${formatShortDate(latest)}`;

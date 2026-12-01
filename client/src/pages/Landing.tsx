@@ -47,11 +47,11 @@ export default function Landing({ page }: { page: LandingPage }) {
           <div className="max-w-3xl mx-auto rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 flex gap-3 items-start">
             <Truck className="h-6 w-6 text-primary shrink-0" aria-hidden />
             <div>
-              <h2 className="font-semibold text-lg">Christmas delivery deadlines</h2>
+              <h2 className="font-semibold text-lg">Ordering in time for Christmas</h2>
               <p className="text-sm text-muted-foreground">
                 {cutoff
-                  ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for delivery by Christmas. `
-                  : "Printed books ordered now will arrive after Christmas. "}
+                  ? `Order your printed book by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""} for an estimated arrival before Christmas. `
+                  : "Printed books ordered now will probably arrive after Christmas. "}
                 The digital book is ready instantly, any time.
               </p>
             </div>

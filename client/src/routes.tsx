@@ -132,7 +132,8 @@ function catalogMeta(slug: string, path: string): PageMeta | null {
             shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
             deliveryTime: {
               "@type": "ShippingDeliveryTime",
-              transitTime: { "@type": "QuantitativeValue", minValue: standard.minDays, maxValue: standard.maxDays, unitCode: "DAY" },
+              // Our estimates are in business days and include printing; this field is calendar days.
+              transitTime: { "@type": "QuantitativeValue", minValue: Math.ceil((standard.minDays * 7) / 5), maxValue: Math.ceil((standard.maxDays * 7) / 5), unitCode: "DAY" },
             },
           },
           // Custom goods: no change-of-mind returns; damaged or misprinted books are replaced or refunded (/shipping-returns).

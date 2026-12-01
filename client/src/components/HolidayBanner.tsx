@@ -29,13 +29,13 @@ export default function HolidayBanner() {
   if (phase === "standard" && cutoff) {
     message = (
       <>
-        Order printed books by <strong>{formatCutoff(cutoff)}</strong> for Christmas delivery
+        Printed books: order by <strong>{formatCutoff(cutoff)}</strong> for an estimated arrival before Christmas
       </>
     );
   } else if (phase === "expressOnly" && cutoff) {
     message = (
       <>
-        Expedited shipping: order by <strong>{formatCutoff(cutoff)}</strong> for Christmas delivery
+        Need it by Christmas? Choose expedited shipping by <strong>{formatCutoff(cutoff)}</strong> (estimated)
       </>
     );
   } else {

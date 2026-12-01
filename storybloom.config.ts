@@ -9,9 +9,9 @@
  */
 
 export interface ShippingMethod {
-  id: "standard" | "priority" | "expedited";
+  id: "standard" | "expedited";
   /** Lulu shipping level used for this option. */
-  luluLevel: "MAIL" | "PRIORITY_MAIL" | "EXPEDITED";
+  luluLevel: "MAIL" | "EXPEDITED";
   label: string;
   price: number;
   /** Business days from order to delivery, used for estimated delivery dates. */
@@ -70,13 +70,13 @@ const config = {
     /** Hardcover is planned (needs a 24+ page layout); off until built. */
     hardcover: 49.99,
     /**
-     * Delivery days are production + transit estimates in business days.
-     * Confirm with Lulu before relying on them for holiday cutoffs.
+     * Business days from order to delivery, printing included: Lulu's quotes for the contiguous US on
+     * Dec 1 2026 plus a day (Alaska and Hawaii standard: 15-17). Keep the same in storybloom-backend services/pricing.js.
+     * Priority was dropped Dec 1 2026: only about 2 days faster than standard.
      */
     shipping: [
-      { id: "standard", label: "Standard", price: 0, minDays: 8, maxDays: 13, luluLevel: "MAIL" },
-      { id: "priority", label: "Priority", price: 9.99, minDays: 6, maxDays: 9, luluLevel: "PRIORITY_MAIL" },
-      { id: "expedited", label: "Expedited", price: 14.99, minDays: 4, maxDays: 6, luluLevel: "EXPEDITED" },
+      { id: "standard", label: "Standard", price: 0, minDays: 10, maxDays: 16, luluLevel: "MAIL" },
+      { id: "expedited", label: "Expedited", price: 14.99, minDays: 6, maxDays: 11, luluLevel: "EXPEDITED" },
     ] as ShippingMethod[],
   },
 
@@ -103,11 +103,12 @@ const config = {
     bannerEnabled: true,
     /**
      * Last day to order with standard / express shipping for Christmas delivery, e.g. "2026-12-08".
-     * Leave null until confirmed with Lulu. While either is null, the shipping banner, countdown,
-     * cutoff FAQ and "may not arrive by Dec 25" warnings are all hidden.
+     * While either is null, the shipping banner, countdown, cutoff FAQ and "may not arrive by Dec 25"
+     * warnings are all hidden. Set Dec 1 2026: the last days whose latest estimate (above) is Dec 23 or earlier.
+     * Lulu published no deadline of its own.
      */
-    printCutoffDate: null as string | null,
-    expressCutoffDate: null as string | null,
+    printCutoffDate: "2026-12-01" as string | null,
+    expressCutoffDate: "2026-12-08" as string | null,
     christmasDate: "2026-12-25",
     /** Show a live countdown when the cutoff is this many days away or fewer. */
     countdownDays: 7,

@@ -136,7 +136,7 @@ export default function MyStories() {
                 <div className="p-4 flex flex-col gap-3 flex-1">
                   <h2 dir="auto" className="font-display font-bold text-lg">{s.title || "Untitled story"}</h2>
                   {s.expectedDeliveryDate && (
-                    <p className="text-sm text-muted-foreground">Expected delivery {new Date(s.expectedDeliveryDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p>
+                    <p className="text-sm text-muted-foreground">Estimated delivery by {new Date(s.expectedDeliveryDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p>
                   )}
                   {stage === "failed" && <p className="text-sm text-muted-foreground">Something went wrong writing this story. Please delete it and create it again.</p>}
                   {stage === "writing" && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Still being written…</p>}

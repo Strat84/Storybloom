@@ -3,7 +3,7 @@ import { CreateButton, FaqSection, PricingCards, Section, SectionHeading } from 
 import VerifiedReviews from "@/components/VerifiedReviews";
 import { generalFaqs } from "@/content/faq";
 import { activeCutoff, formatCutoff, holidayPhase } from "@/lib/holiday";
-import { formatDeliveryWindow, formatPrice, shippingMethods } from "@/lib/pricing";
+import { DELIVERY_NOTE, formatDeliveryWindow, formatPrice, shippingMethods } from "@/lib/pricing";
 import { useNow } from "@/lib/useNow";
 
 export default function Pricing() {
@@ -31,8 +31,8 @@ export default function Pricing() {
               <tr className="text-left text-muted-foreground">
                 <th className="py-2 font-medium">Method</th>
                 <th className="py-2 font-medium">Price</th>
-                <th className="py-2 font-medium">Delivery time</th>
-                <th className="py-2 font-medium">If you order today</th>
+                <th className="py-2 font-medium">Estimated time</th>
+                <th className="py-2 font-medium">Estimated arrival if you order today</th>
               </tr>
             </thead>
             <tbody>
@@ -47,8 +47,8 @@ export default function Pricing() {
             </tbody>
           </table>
           <p className="text-sm text-muted-foreground mt-4">
-            Every book is printed to order. Printed books currently ship to US addresses only.
-            {phase !== "off" && cutoff && ` For Christmas delivery, order by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""}.`}
+            Every book is printed to order. Printed books currently ship to US addresses only. {DELIVERY_NOTE}
+            {phase !== "off" && cutoff && ` For an estimated arrival before Christmas, order by ${formatCutoff(cutoff)}${phase === "expressOnly" ? " with expedited shipping" : ""}.`}
           </p>
         </div>
       </Section>

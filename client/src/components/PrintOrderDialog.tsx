@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import config, { type ShippingMethod } from "@config";
-import { extraCopyPrice, formatDeliveryWindow, formatPrice, printPrice, shippingMethods, type PrintPageCount } from "@/lib/pricing";
+import { DELIVERY_NOTE, extraCopyPrice, formatDeliveryWindow, formatPrice, printPrice, shippingMethods, type PrintPageCount } from "@/lib/pricing";
 import { printArrivesAfterChristmas } from "@/lib/holiday";
 import { cn } from "@/lib/utils";
 import { withOffer } from "@/lib/checkout";
@@ -152,13 +152,22 @@ export default function PrintOrderDialog({ open, storyId, storyTitle, pageCount,
             <div className="flex justify-between"><dt>Standard shipping</dt><dd>Free</dd></div>
             <div className="flex justify-between border-t pt-2 font-semibold text-base"><dt>Total</dt><dd>{formatPrice(total)}</dd></div>
           </dl>
-          <p className="text-xs text-muted-foreground -mt-2">
-            Standard arrives {formatDeliveryWindow("standard", now)}. Faster shipping is offered on the next screen.
-          </p>
+          <div className="rounded-lg bg-muted/60 p-3 text-sm space-y-1">
+            <p className="font-medium">Estimated arrival if you order today</p>
+            {shippingMethods().map((m) => (
+              <p key={m.id} className="flex justify-between gap-2">
+                <span>{m.label} ({m.price ? `+${formatPrice(m.price)}, chosen on the next screen` : "free"})</span>
+                <span className="font-semibold whitespace-nowrap">{formatDeliveryWindow(m.id, now)}</span>
+              </p>
+            ))}
+            <p className="text-xs text-muted-foreground">{DELIVERY_NOTE}</p>
+          </div>
           {standardLate && (
-            <p className="text-xs font-medium text-amber-700 flex items-start gap-1 -mt-2">
+            <p className="text-xs font-medium text-amber-700 flex items-start gap-1">
               <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden />
-              Standard may not arrive by December 25.{fastestLate ? "" : ` Choose ${fastest.label.toLowerCase()} shipping on the next screen for Christmas.`}
+              {fastestLate
+                ? "A printed book ordered now will probably arrive after December 25. The PDF is ready right away."
+                : `Standard will probably arrive after December 25. ${fastest.label} is estimated to arrive in time.`}
             </p>
           )}
 

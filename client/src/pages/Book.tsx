@@ -16,6 +16,8 @@ import { picturesDone, type ImagesStatus } from "@/lib/createBook";
 import { digitalPrice, formatPrice, printPrice, printTierForStory } from "@/lib/pricing";
 import { likelyInUS } from "@/lib/region";
 import { cn } from "@/lib/utils";
+import { activeCutoff, formatCutoff, holidayPhase } from "@/lib/holiday";
+import { useNow } from "@/lib/useNow";
 import { track } from "@/lib/track";
 import { flushReading, onRedrawLimitRaised, openSource, recordReading } from "@/lib/reading";
 import { useAuth } from "@/lib/auth";
@@ -287,6 +289,10 @@ export default function Book() {
   /* ------------------------------ actions ------------------------------ */
   // Printed books ship to the US only: elsewhere the PDF is the main offer.
   const [inUS, setInUS] = useState(true);
+  // Christmas shipping (lib/holiday.ts): expressOnly = only Expedited arrives in time; instantGift = too late to ship.
+  const shipPhase = holidayPhase(useNow());
+  const shipCutoff = activeCutoff(shipPhase);
+  const pdfFirst = !inUS || shipPhase === "instantGift";
   useEffect(() => setInUS(likelyInUS()), []);
   const viewerStory = useMemo<ViewerStory | null>(
     () => (storyId ? { storyId, title, pages, purchased, regenerationUsed: listItem?.regenerationUsed, regenerationLimit: listItem?.regenerationLimit } : null),
@@ -397,7 +403,7 @@ export default function Book() {
 
   const cardClass = (primary: boolean) => cn("rounded-xl border-2 p-4 flex flex-col", primary && "border-primary bg-primary/5");
   const printCard = (
-    <div className={cardClass(inUS)}>
+    <div className={cardClass(!pdfFirst)}>
       <p className="font-semibold flex items-center gap-2 flex-wrap"><BookOpen className="h-4 w-4 text-primary" aria-hidden />Printed book
         {sale && <span className="rounded-full bg-red-600 text-white px-2 py-0.5 text-xs font-bold">{sale.name} {sale.pct}% off</span>}
       </p>
@@ -409,23 +415,31 @@ export default function Book() {
         <li className="flex gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden />{printTier}-page full-color book, printed and shipped to your door</li>
         <li className="flex gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden />Includes the digital PDF</li>
         <li className="flex gap-1.5"><Truck className="h-4 w-4 text-primary shrink-0" aria-hidden />{inUS ? "Free standard shipping" : "Free shipping to US addresses only"}</li>
+        {inUS && shipPhase === "expressOnly" && shipCutoff && (
+          <li className="flex gap-1.5 font-medium text-amber-700"><Truck className="h-4 w-4 shrink-0" aria-hidden />Want it by Christmas? Choose Expedited at checkout by {formatCutoff(shipCutoff)}. Standard will likely arrive after Christmas.</li>
+        )}
+        {inUS && shipPhase === "instantGift" && (
+          <li className="flex gap-1.5 font-medium text-amber-700"><Truck className="h-4 w-4 shrink-0" aria-hidden />Printed books ordered now will likely arrive after Christmas.</li>
+        )}
       </ul>
-      <Button size={inUS ? "lg" : "default"} variant={inUS ? "default" : "outline"} onClick={() => openPrintOrder("card_print")} disabled={!!busy || cantBuy} className="w-full">Order the printed book</Button>
+      <Button size={pdfFirst ? "default" : "lg"} variant={pdfFirst ? "outline" : "default"} onClick={() => openPrintOrder("card_print")} disabled={!!busy || cantBuy} className="w-full">Order the printed book</Button>
     </div>
   );
   const pdfCard = (
-    <div className={cardClass(!inUS)}>
-      <p className="font-semibold flex items-center gap-2"><Download className="h-4 w-4 text-primary" aria-hidden />{inUS ? "Digital book only" : "Digital book"}</p>
+    <div className={cardClass(pdfFirst)}>
+      <p className="font-semibold flex items-center gap-2"><Download className="h-4 w-4 text-primary" aria-hidden />{inUS && shipPhase === "instantGift" ? "Instant Christmas gift" : inUS ? "Digital book only" : "Digital book"}</p>
       <p className="text-3xl font-bold text-primary my-1">
         {pdfNow}
         {showOffer && <s className="ml-2 text-base font-normal text-muted-foreground">{formatPrice(digitalPrice())}</s>}
       </p>
       <p className="text-sm text-muted-foreground mb-4 flex-1">
-        {inUS
+        {inUS && shipPhase === "instantGift"
+          ? `Ready the moment you buy: a full-color PDF to share on Christmas morning, read on any tablet or print at home. Want the printed book too? Order it later and we'll credit the ${formatPrice(digitalPrice())}.`
+          : inUS
           ? `Instant PDF without the watermark, yours to read any time. Order the printed book later and we'll credit the ${formatPrice(digitalPrice())}.`
           : "Instant full-color PDF without the watermark. Read it on any phone, tablet or computer, or print it at home or at a local print shop."}
       </p>
-      <Button size={inUS ? "default" : "lg"} variant={inUS ? "outline" : "default"} onClick={() => startDigital("card_pdf")} disabled={!!busy || cantBuy} className="w-full">{busy === "pdf" ? "Opening checkout…" : "Get the PDF"}</Button>
+      <Button size={pdfFirst ? "lg" : "default"} variant={pdfFirst ? "default" : "outline"} onClick={() => startDigital("card_pdf")} disabled={!!busy || cantBuy} className="w-full">{busy === "pdf" ? "Opening checkout…" : "Get the PDF"}</Button>
     </div>
   );
 
@@ -626,7 +640,7 @@ export default function Book() {
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-[3fr_2fr] gap-4">
-              {inUS ? <>{printCard}{pdfCard}</> : <>{pdfCard}{printCard}</>}
+              {pdfFirst ? <>{pdfCard}{printCard}</> : <>{printCard}{pdfCard}</>}
             </div>
             {drawing && <p className="text-sm text-muted-foreground mt-3">You can buy as soon as all the pictures are drawn.</p>}
             <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">

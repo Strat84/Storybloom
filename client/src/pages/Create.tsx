@@ -37,6 +37,8 @@ import type { PreparedPhoto } from "@/lib/photo";
 import { formatPrice, printPrice } from "@/lib/pricing";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { isHolidaySeason } from "@/lib/holiday";
+import { useNow } from "@/lib/useNow";
 import { getAttribution } from "@/lib/track";
 import { currentReferral } from "@/lib/referral";
 
@@ -200,6 +202,8 @@ function LookChoice({ mode, onChange, name, invalid }: { mode: LookMode | null; 
 }
 
 export default function Create() {
+  // Holiday stories first only during the season (lib/holiday.ts); everyday adventures first the rest of the year.
+  const holidayFirst = isHolidaySeason(useNow());
   const [state, setState] = useState<WizardState>(INITIAL);
   const [restored, setRestored] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -512,6 +516,22 @@ export default function Create() {
 
   const others = state.others;
 
+  const holidayGroup = (
+                <div role="radiogroup" aria-label="Holiday stories" className="space-y-2">
+                  <p className="text-sm font-semibold text-muted-foreground">Holiday stories</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {HOLIDAY_THEMES.map((t) => <ThemeOption key={t.id} theme={t} name={name} selected={state.themeId === t.id} onSelect={() => selectTheme(t)} />)}
+                  </div>
+                </div>
+  );
+  const everydayGroup = (
+                <div role="radiogroup" aria-label="Everyday adventures" className="space-y-2">
+                  <p className="text-sm font-semibold text-muted-foreground">Everyday adventures</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {EVERGREEN_THEMES.map((t) => <ThemeOption key={t.id} theme={t} name={name} selected={state.themeId === t.id} onSelect={() => selectTheme(t)} />)}
+                  </div>
+                </div>
+  );
   return (
     <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 max-w-3xl">
       <div className="text-center mb-6">
@@ -720,18 +740,7 @@ export default function Create() {
                   </div>
                 )}
                 <div id="theme-list" className={cn("space-y-5", invalidField === "theme-list" && `${INVALID_GROUP} p-2`)}>
-                <div role="radiogroup" aria-label="Holiday stories" className="space-y-2">
-                  <p className="text-sm font-semibold text-muted-foreground">Holiday stories</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {HOLIDAY_THEMES.map((t) => <ThemeOption key={t.id} theme={t} name={name} selected={state.themeId === t.id} onSelect={() => selectTheme(t)} />)}
-                  </div>
-                </div>
-                <div role="radiogroup" aria-label="Everyday adventures" className="space-y-2">
-                  <p className="text-sm font-semibold text-muted-foreground">Everyday adventures</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {EVERGREEN_THEMES.map((t) => <ThemeOption key={t.id} theme={t} name={name} selected={state.themeId === t.id} onSelect={() => selectTheme(t)} />)}
-                  </div>
-                </div>
+                {holidayFirst ? <>{holidayGroup}{everydayGroup}</> : <>{everydayGroup}{holidayGroup}</>}
                 </div>
                 {CATALOG.length > 0 && (
                   <p className="text-sm text-muted-foreground">

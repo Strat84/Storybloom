@@ -35,7 +35,7 @@ export default function HolidayBanner() {
   } else if (phase === "expressOnly" && cutoff) {
     message = (
       <>
-        Need it by Christmas? Choose expedited shipping by <strong>{formatCutoff(cutoff)}</strong> (estimated)
+        Want it by Christmas? Expedited shipping is needed: order by <strong>{formatCutoff(cutoff)}</strong>
       </>
     );
   } else {
@@ -46,7 +46,7 @@ export default function HolidayBanner() {
       </>
     ) : (
       <>
-        <strong>Instant gift:</strong> a digital storybook is ready to give the moment you finish
+        <strong>Too late to ship for Christmas?</strong> Give the digital book: it's ready the moment you buy
       </>
     );
   }

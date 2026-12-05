@@ -112,8 +112,9 @@ const config = {
     christmasDate: "2026-12-25",
     /** Show a live countdown when the cutoff is this many days away or fewer. */
     countdownDays: 7,
-    /** Stop featuring the holiday season and hide the banner after this date. */
-    bannerEndDate: "2026-12-26",
+    /** Last day of the holiday look (banner, holiday stories first, "Holiday books" link). From the next day the
+     * site shows its everyday home page and stories by itself (the visitor's clock, no deploy needed). */
+    bannerEndDate: "2026-12-25",
   },
 
   /**

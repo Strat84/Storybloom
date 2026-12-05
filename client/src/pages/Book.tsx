@@ -531,7 +531,7 @@ export default function Book() {
           {index === 0 ? (
             <p className="hidden md:block text-2xl font-display font-bold" dir="auto">{title}</p>
           ) : page.locked ? null : (
-            <p dir="auto" className="text-lg font-story leading-relaxed whitespace-pre-line md:min-h-[6rem]" data-clarity-mask="true">
+            <p dir="auto" className={cn("text-lg font-story leading-relaxed whitespace-pre-line md:min-h-[6rem]", !text && "text-center")} data-clarity-mask="true">
               {text || (index === total - 1 ? "The End" : "")}
             </p>
           )}

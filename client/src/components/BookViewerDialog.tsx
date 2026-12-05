@@ -227,7 +227,7 @@ My book: ${typeof window !== "undefined" ? `${window.location.origin}/book/${sto
                     {author && <p className="text-muted-foreground">by {author}</p>}
                   </div>
                 ) : (
-                  <p dir="auto" className="text-lg font-story leading-relaxed whitespace-pre-line">{text}</p>
+                  <p dir="auto" className={cn("text-lg font-story leading-relaxed whitespace-pre-line", isBack && !(page?.text || page?.content) && "text-center")}>{text}</p>
                 )}
 
                 {mode === "redraw" && (

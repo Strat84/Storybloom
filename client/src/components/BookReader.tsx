@@ -134,7 +134,7 @@ export default function BookReader({ open, onClose, title, author, pages, index,
                 <p className="text-white/60 text-sm mt-4">Swipe or tap the picture to turn the page.</p>
               </div>
             ) : (
-              <p dir="auto" className="text-[1.15rem] leading-relaxed font-story whitespace-pre-line">{text || (index === total - 1 ? "The End" : "")}</p>
+              <p dir="auto" className={cn("text-[1.15rem] leading-relaxed font-story whitespace-pre-line", !text && "text-center")}>{text || (index === total - 1 ? "The End" : "")}</p>
             )}
           </div>
         </div>

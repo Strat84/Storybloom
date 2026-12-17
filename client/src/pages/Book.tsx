@@ -356,6 +356,30 @@ export default function Book() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noPictures]);
 
+  // A book with some pictures missing: pages whose drawing failed are drawn again when the owner opens it, once per
+  // visit, free of redraws. Only pages the server marks FAILED, and only when nothing is being drawn: a book still
+  // being drawn also has missing pictures, and must not be drawn twice.
+  const autoFilled = useRef(false);
+  useEffect(() => {
+    if (loading || noPictures || !missingPictures || purchased || autoFilled.current) return;
+    autoFilled.current = true;
+    void (async () => {
+      try {
+        const s = await api<ImagesStatus>(`/stories/${storyId}/images-status`);
+        const failed = (s.pages ?? []).filter((p) => p.status === "FAILED" && !p.imageUrl).map((p) => Number(p.pageNumber));
+        if (!failed.length || (s.pages ?? []).some((p) => p.status === "PENDING")) return;
+        recordReading(storyId, { name: "auto_draw" });
+        for (const n of failed) await api(`/stories/${storyId}/pages/${n}/generate-image`, { method: "POST" });
+        setDrawing({ done: pages.length - failed.length, total: pages.length });
+        watchPictures();
+      } catch {
+        // The note about missing pages stays, with its own way to fix them.
+      }
+    })();
+    // Only when the gap first shows up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, noPictures, missingPictures, purchased]);
+
   const answerSurvey = (answer: string | null) => {
     recordReading(storyId, answer ? { name: "survey_answer", answer } : { name: "survey_dismiss" });
     storage(() => localStorage.setItem(surveyKey(storyId!), answer ?? "dismissed"), undefined);
